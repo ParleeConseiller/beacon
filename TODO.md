@@ -1,0 +1,74 @@
+# TODO
+
+What's known to be missing or rough, as of the tiling-layout pivot. This is the actionable list;
+`docs/ARCHITECTURE.md`'s "Known gaps / follow-ups" section has the technical detail behind each
+item below, and `NOT_FOR_V1.md` covers things that are *deliberately* deferred (don't duplicate
+that list here — check there first before adding something).
+
+## From the original brief, not yet built
+
+- [ ] **Command palette / quick-switcher.** The original brief explicitly called this out as an
+      idea to extract from Wave Terminal's UI. Never built — currently just a line item in
+      `NOT_FOR_V1.md`. Worth revisiting if the dock grows past a dozen services.
+- [ ] **Self-host Inter.** Font stack references `'Inter', ... sans-serif` but no `.woff2` is
+      bundled, so it falls back to the OS UI font. Small fix (`@fontsource/inter` or a manually
+      bundled woff2 + `@font-face` in `index.css`).
+- [ ] **Polished/licensed service icons.** Dock icons are original simple monoline glyphs, not
+      real brand marks — fine functionally, not a finished visual design pass.
+
+## Verification gaps
+
+- [ ] **macOS and Linux are untested.** `electron-builder.yml` targets all three platforms and
+      the code is platform-generic, but only Windows has actually been built and smoke-tested in
+      this project so far — now including the custom title bar (`trafficLightPosition` specifically
+      needs a real macOS run), the wallpaper feature, the app icon, the tray icon, and the
+      chat-bubble notification windows. Needs an actual run on each before claiming cross-platform
+      support. The icon specifically: `mac.icon` currently points at `assets/app_icon.png` (a
+      `.png`, not a real `.icns`) — electron-builder may need a proper `.icns` conversion when
+      actually building for macOS; this has only been confirmed to work for the Windows `.ico`. The
+      tray icon is also a plain PNG, not a macOS "template image."
+- [ ] **The notification chime's actual audibility/pleasantness was never confirmed.** The
+      synthesized Web Audio "pop" (`src/renderer/lib/notification-sound.ts`) runs without error,
+      but this environment can't listen to the result — worth a quick listen, and a custom-sound
+      upload smoke test (the file-picker flow itself wasn't exercised, only the code path).
+- [ ] **The notification bubble stack has no max-height/overflow handling.** It grows upward from
+      a fixed bottom-right anchor as bubbles stack up; enough simultaneous notifications could push
+      it off the top of the screen. Low likelihood in practice (would need many services notifying
+      at once), but not handled.
+- [ ] **User-agent presets (`src/shared/user-agents.ts`) are static strings.** They'll drift out of
+      date as real Chrome/Safari versions move on — cosmetic staleness, not a bug, but worth
+      refreshing occasionally so the "Desktop Chrome" preset stays current.
+- [ ] **The 8 newly added services (Slack, Discord, Signal, Instagram, X, LinkedIn, Outlook,
+      Teams) have only been confirmed to render their dock icon and load their login page** — none
+      have been logged into and checked for working badge counts (`badgeTitleRegex` still uses the
+      shared default pattern for all of them, unverified per-service) or actually-correct deep-link
+      URLs for the messaging-specific views (e.g. `x.com/messages`, `linkedin.com/messaging`).
+- [ ] **No automated tests.** Everything has been verified via `typecheck`/`lint`/`build`, direct
+      SQLite inspection, scratch scripts for pure logic (tree ops), and manual main-process log
+      inspection — not an automated suite. Worth adding `vitest` coverage for `src/shared/`
+      (it's pure, framework-free logic — the highest-value/lowest-effort place to start).
+- [ ] **RAM/launch-speed were never measured or tuned.** The original brief listed "minimize RAM
+      usage" and "launch quickly" as goals. Tabs can now multiply the always-warm service count
+      (under "all tabs warm"); no profiling or optimization work has happened.
+
+## Known rough edges (see `docs/ARCHITECTURE.md` for detail)
+
+- [ ] Dragging a magnified tile still works as a tree operation even though the rest of the grid
+      is hidden — minor UX confusion, not a crash risk.
+- [ ] Fresh installs with no saved layout show an empty tile grid until the user opens something,
+      unlike the original single-view V1 where a service was always active/visible by default.
+      Both states are reasonable; worth a deliberate decision (e.g. auto-open the first enabled
+      service on first-ever launch) rather than leaving it as an accidental side effect of the
+      tiling pivot.
+- [ ] Badges and nav state aren't tab-scoped at the store level (keyed by bare `serviceId`) — under
+      "all tabs warm" with the same service open in two tabs, whichever tab's `<webview>` fires
+      last wins the shared badge/URL display. Simple, reasonable default; not exact.
+- [ ] Old pre-tab-migration session partitions (`persist:service-<id>`) are orphaned, not migrated
+      to the new `persist:tab-<tabId>-service-<serviceId>` scheme — a one-time re-login cost for
+      anyone who used Beacon before tabs existed.
+
+## Explicitly not on this list
+
+Forbidden features (AI assistants, unified inbox, Kanban, etc.) and deliberately-deferred ideas
+(custom CSS injection, drag-to-reorder dock icons, multi-window/PIP) live in `NOT_FOR_V1.md`, not
+here — that file is the place to add new "tempting but out of scope" ideas as they come up.

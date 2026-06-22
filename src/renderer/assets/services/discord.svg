@@ -1,0 +1,10 @@
+<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <path
+    d="M5.5 16.3C4.8 12 5.3 8.6 7 6c1.2-.5 2.4-.8 3.6-1l.6 1.1c.6-.1 1.2-.1 1.8 0L13.6 5c1.2.2 2.4.5 3.6 1 1.7 2.6 2.2 6 1.5 10.3-1.5.9-3 1.5-4.5 1.8l-.6-1.2c.6-.2 1.1-.4 1.6-.7-.3-.1-.6-.2-.9-.4-2.1.9-4.4.9-6.5 0-.3.2-.6.3-.9.4.5.3 1 .5 1.6.7l-.6 1.2c-1.5-.3-3-.9-4.4-1.8Z"
+    stroke="var(--service-icon-border, currentColor)"
+    stroke-width="1.6"
+    stroke-linejoin="round"
+  />
+  <circle cx="9.2" cy="12.5" r="1" fill="var(--service-icon-internal, currentColor)" />
+  <circle cx="14.8" cy="12.5" r="1" fill="var(--service-icon-internal, currentColor)" />
+</svg>

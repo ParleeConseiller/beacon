@@ -1,0 +1,13 @@
+<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <path
+    d="M12 2a9 9 0 0 0-7.78 13.6L3 22l6.59-1.73A9 9 0 1 0 12 2Z"
+    stroke="var(--service-icon-border, currentColor)"
+    stroke-width="1.6"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M8.5 9.2c0-.5.4-1 1-1h.6c.3 0 .6.2.7.5l.6 1.4c.1.3 0 .6-.2.8l-.5.5c.5 1 1.4 1.9 2.4 2.4l.5-.5c.2-.2.5-.3.8-.2l1.4.6c.3.1.5.4.5.7v.6c0 .6-.5 1-1 1-3.6 0-6.8-3.2-6.8-6.9Z"
+    fill="var(--service-icon-internal, currentColor)"
+  />
+</svg>

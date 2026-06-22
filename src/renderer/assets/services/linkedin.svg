@@ -1,0 +1,13 @@
+<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect x="3.5" y="3.5" width="17" height="17" rx="3" stroke="var(--service-icon-border, currentColor)" stroke-width="1.6" />
+  <circle cx="8" cy="8.2" r="1" fill="var(--service-icon-internal, currentColor)" />
+  <path d="M8 11v6" stroke="var(--service-icon-border, currentColor)" stroke-width="1.6" stroke-linecap="round" />
+  <path
+    d="M12.2 17v-3.8c0-1.2.9-2.2 2.1-2.2s2.1 1 2.1 2.2V17"
+    stroke="var(--service-icon-border, currentColor)"
+    stroke-width="1.6"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <path d="M12.2 11v6" stroke="var(--service-icon-border, currentColor)" stroke-width="1.6" stroke-linecap="round" />
+</svg>

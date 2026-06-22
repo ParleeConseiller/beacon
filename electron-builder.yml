@@ -1,0 +1,31 @@
+appId: dev.beacon.app
+productName: Beacon
+directories:
+  output: release
+  buildResources: resources
+files:
+  - out/**/*
+  - package.json
+asarUnpack:
+  - '**/*.node'
+extraResources:
+  - from: assets
+    to: assets
+win:
+  target: nsis
+  icon: assets/app_icon.ico
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  installerIcon: assets/app_icon.ico
+  uninstallerIcon: assets/app_icon.ico
+linux:
+  target:
+    - AppImage
+    - deb
+  category: Network
+  icon: assets/app_icon.png
+mac:
+  target: dmg
+  category: public.app-category.productivity
+  icon: assets/app_icon.png
