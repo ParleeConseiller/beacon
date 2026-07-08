@@ -7,3 +7,10 @@ out/
 Thumbs.db
 *.local
 .vite/
+
+# --- added by security audit patch (2026-07-08) ---
+.env
+.env.*
+.dev.vars
+.dev.vars.*
+.wrangler/
