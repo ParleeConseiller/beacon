@@ -1,5 +1,6 @@
 import { app, BrowserWindow } from 'electron';
 import './single-instance';
+import './user-agent';
 import { createMainWindow } from './main-window';
 import { registerIpcHandlers } from './ipc-handlers';
 import { registerWallpaperProtocol } from './wallpaper-manager';

@@ -302,6 +302,10 @@ strings with no `Electron/x.x.x` token (that token is what makes some sites, e.g
 show an "unsupported/outdated browser" warning regardless of the real underlying Chromium version —
 picking the "Desktop Chrome" preset clears it).
 
+The "Default" identity is Electron's own minus the `beacon/x.y.z` token (`src/main/user-agent.ts`), which
+made WhatsApp intermittently refuse to load. Only packaged builds have that token, so a site's reaction to
+the default identity must be checked in the packaged app.
+
 Zoom and user-agent are applied differently to an already-warm `<webview>`, because they have
 different live-update characteristics:
 - **Zoom** applies instantly via `webview.setZoomFactor()`, called once on `dom-ready` for the
