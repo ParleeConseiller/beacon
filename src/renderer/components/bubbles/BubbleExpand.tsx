@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import type { AppState } from '@shared/types';
 import { getTabServicePartition } from '@shared/session-partition';
+import { resolveUserAgent } from '@shared/user-agents';
+import { ALLOW_POPUPS } from '../../lib/webview-attributes';
 
 interface BubbleExpandProps {
   tabId: string;
@@ -32,6 +34,8 @@ export function BubbleExpand({ tabId, serviceId }: BubbleExpandProps) {
         <webview
           src={service.url}
           partition={getTabServicePartition(tabId, serviceId)}
+          useragent={resolveUserAgent(service, navigator.userAgent)}
+          {...ALLOW_POPUPS}
           style={{ flex: 1, width: '100%' }}
         />
       )}

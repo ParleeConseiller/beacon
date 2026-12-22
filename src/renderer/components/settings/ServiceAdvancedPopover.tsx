@@ -120,6 +120,14 @@ export function ServiceAdvancedPopover({ service, onUpdate, children }: ServiceA
               onCheckedChange={(checked) => onUpdate({ notificationsEnabled: checked })}
             />
           </div>
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-foreground">Microphone and camera</span>
+            <Switch
+              aria-label="Microphone and camera"
+              checked={service.mediaEnabled === true}
+              onCheckedChange={(checked) => onUpdate({ mediaEnabled: checked })}
+            />
+          </div>
         </div>
       </PopoverContent>
     </Popover>

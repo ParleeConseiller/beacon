@@ -27,6 +27,8 @@ export interface ServiceConfig {
   /** Whether this service can spawn a chat-bubble notification. Default true (unset = enabled) —
    *  this mirrors `enabled`'s "absence means on" shape used elsewhere on this type. */
   notificationsEnabled?: boolean;
+  /** Whether this service may use the microphone and camera. Unset = off. */
+  mediaEnabled?: boolean;
 }
 
 export type BadgeState = Record<string, number>;

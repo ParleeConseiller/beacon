@@ -1,7 +1,8 @@
 import { app, BrowserWindow, type BrowserWindowConstructorOptions, screen } from 'electron';
 import { join } from 'node:path';
 import { getSetting, getWindowBounds, setWindowBounds, type WindowBoundsRecord } from './db/repository';
-import { configureSessionPermissions } from './session-manager';
+import { configureSessionPermissions, findServiceForSession } from './session-manager';
+import { closePopups, handleGuestWindows } from './guest-windows';
 import { getTabServicePartition } from '@shared/session-partition';
 import { TITLE_BAR_HEIGHT_PX } from '@shared/ui-constants';
 import { appState } from './app-state';
@@ -17,20 +18,24 @@ export function registerWebviewSecurity(window: BrowserWindow): void {
   window.webContents.on('will-attach-webview', (event, webPreferences, params) => {
     const partition = params.partition;
     const { tabs, services } = appState.getState();
-    const isKnownPartition = tabs.some((tab) =>
-      services.some((service) => getTabServicePartition(tab.id, service.id) === partition),
+    const service = services.find((candidate) =>
+      tabs.some((tab) => getTabServicePartition(tab.id, candidate.id) === partition),
     );
 
-    if (!isKnownPartition) {
+    if (!partition || !service) {
       event.preventDefault();
       return;
     }
 
-    configureSessionPermissions(partition);
+    configureSessionPermissions(partition, service.id);
     webPreferences.nodeIntegration = false;
     webPreferences.contextIsolation = true;
     webPreferences.preload = undefined;
     webPreferences.backgroundThrottling = false;
+  });
+
+  window.webContents.on('did-attach-webview', (_event, guest) => {
+    handleGuestWindows(guest, () => findServiceForSession(guest.session)?.url);
   });
 }
 
@@ -129,6 +134,7 @@ export function createMainWindow(): BrowserWindow {
     // silently leaving the app running invisibly instead of quitting like it always did before
     // bubbles existed.
     destroyBubbleWindows();
+    closePopups();
   });
 
   let saveTimer: NodeJS.Timeout | null = null;

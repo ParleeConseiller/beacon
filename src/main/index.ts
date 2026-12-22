@@ -1,4 +1,5 @@
 import { app, BrowserWindow } from 'electron';
+import './single-instance';
 import { createMainWindow } from './main-window';
 import { registerIpcHandlers } from './ipc-handlers';
 import { registerWallpaperProtocol } from './wallpaper-manager';
@@ -15,6 +16,13 @@ app.whenReady().then(() => {
   createTray(window);
   createBubbleStackWindow();
   appState.subscribeNotifications(addOrBumpNotification);
+
+  app.on('second-instance', () => {
+    if (window.isDestroyed()) return;
+    if (window.isMinimized()) window.restore();
+    window.show();
+    window.focus();
+  });
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) {

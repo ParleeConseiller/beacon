@@ -24,3 +24,11 @@ addColumnIfMissing('services', 'custom_user_agent', 'TEXT');
 addColumnIfMissing('services', 'icon_border_color', 'TEXT');
 addColumnIfMissing('services', 'icon_internal_color', 'TEXT');
 addColumnIfMissing('services', 'notifications_enabled', 'INTEGER');
+addColumnIfMissing('services', 'media_enabled', 'INTEGER');
+
+// Signal has no web client: this built-in's address never existed. Rows someone enabled or edited
+// are left alone.
+db.exec("DELETE FROM services WHERE id = 'signal' AND enabled = 0 AND url = 'https://web.signal.org'");
+// Teams serves a blank page to Electron's own identity. NULL means nobody ever picked one; choosing
+// "Default" in Settings is stored as text, so that choice survives.
+db.exec("UPDATE services SET user_agent_mode = 'desktop' WHERE id = 'teams' AND user_agent_mode IS NULL");

@@ -17,6 +17,7 @@ interface ServiceRow {
   icon_border_color: string | null;
   icon_internal_color: string | null;
   notifications_enabled: number | null;
+  media_enabled: number | null;
 }
 
 function rowToService(row: ServiceRow): ServiceConfig {
@@ -37,6 +38,7 @@ function rowToService(row: ServiceRow): ServiceConfig {
     iconInternalColor: row.icon_internal_color ?? undefined,
     // NULL (unset) means "default = enabled", so it must map to undefined, not false.
     notificationsEnabled: row.notifications_enabled === null ? undefined : Boolean(row.notifications_enabled),
+    mediaEnabled: Boolean(row.media_enabled),
   };
 }
 
@@ -71,12 +73,12 @@ const upsertStatement = db.prepare(`
   INSERT INTO services (
     id, name, url, icon, enabled, preload, sort_order, badge_title_regex, is_custom,
     zoom_factor, user_agent_mode, custom_user_agent, icon_border_color, icon_internal_color,
-    notifications_enabled
+    notifications_enabled, media_enabled
   )
   VALUES (
     @id, @name, @url, @icon, @enabled, @preload, @sort_order, @badge_title_regex, @is_custom,
     @zoom_factor, @user_agent_mode, @custom_user_agent, @icon_border_color, @icon_internal_color,
-    @notifications_enabled
+    @notifications_enabled, @media_enabled
   )
   ON CONFLICT(id) DO UPDATE SET
     name = excluded.name,
@@ -92,7 +94,8 @@ const upsertStatement = db.prepare(`
     custom_user_agent = excluded.custom_user_agent,
     icon_border_color = excluded.icon_border_color,
     icon_internal_color = excluded.icon_internal_color,
-    notifications_enabled = excluded.notifications_enabled
+    notifications_enabled = excluded.notifications_enabled,
+    media_enabled = excluded.media_enabled
 `);
 
 export function upsertService(service: ServiceConfig): void {
@@ -112,6 +115,7 @@ export function upsertService(service: ServiceConfig): void {
     icon_border_color: service.iconBorderColor ?? null,
     icon_internal_color: service.iconInternalColor ?? null,
     notifications_enabled: service.notificationsEnabled === undefined ? null : service.notificationsEnabled ? 1 : 0,
+    media_enabled: service.mediaEnabled ? 1 : 0,
   });
 }
 

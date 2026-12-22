@@ -5,11 +5,13 @@ import { motion } from 'motion/react';
 import { X } from 'lucide-react';
 import type { LayoutNode } from '@shared/types';
 import { useLayoutStore } from '../../stores/useLayoutStore';
+import { useServicesStore } from '../../stores/useServicesStore';
 import { useWarmPoolStore, warmPoolKey } from '../../stores/useWarmPoolStore';
 import { cn } from '../../lib/cn';
 import { tilePop, tilePopTransition } from '../../lib/motion-presets';
 import { TileDropOverlay } from './TileDropOverlay';
 import { PaneHeader } from './PaneHeader';
+import { LoadErrorOverlay } from './LoadErrorOverlay';
 import { EmptySplitPicker } from './EmptySplitPicker';
 import { Button } from '../ui/button';
 import { ItemTypes, type TileDragItem } from './dnd-item-types';
@@ -30,6 +32,7 @@ export function TileLeaf({ node }: TileLeafProps) {
   const closeTile = useLayoutStore((state) => state.closeTile);
   const fillEmptyLeaf = useLayoutStore((state) => state.fillEmptyLeaf);
   const isFocused = serviceId !== null && serviceId === focusedServiceId;
+  const serviceName = useServicesStore((state) => state.services.find((s) => s.id === serviceId)?.name);
   const containerRef = useRef<HTMLDivElement>(null);
   // Re-render when the warm pool's portal map changes (e.g. right after this service warms up).
   useWarmPoolStore((state) => state.version);
@@ -72,6 +75,7 @@ export function TileLeaf({ node }: TileLeafProps) {
           />
           <div className="relative flex-1">
             {portalNode && <OutPortal node={portalNode} />}
+            <LoadErrorOverlay warmKey={warmPoolKey(activeTabId, serviceId)} serviceName={serviceName ?? serviceId} />
             <TileDropOverlay node={node} containerRef={containerRef} />
           </div>
         </>

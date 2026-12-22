@@ -2,7 +2,7 @@
 
 Beacon is a communication cockpit for the web-based communication services you actually use —
 WhatsApp, Telegram, Gmail, Google Messages, Messenger, Google Calendar, ChatGPT, plus Slack,
-Discord, Signal, Instagram, X, LinkedIn, Outlook, and Teams available to enable in Settings —
+Discord, Instagram, X, LinkedIn, Outlook, and Teams available to enable in Settings —
 each isolated, pre-loaded, and always warm. Open as many at once as you want in a Wave-Terminal-
 style tiling layout: drag tiles to dock them anywhere (or use the explicit split buttons), resize
 freely, magnify one to full-screen, each with its own back/forward/reload chrome. Tabs are

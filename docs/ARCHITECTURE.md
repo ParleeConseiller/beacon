@@ -35,7 +35,27 @@ currently-known tab+service pair, rejecting (`event.preventDefault()`) anything 
 `nodeIntegration: false` / `contextIsolation: true` / no preload / no background throttling on
 every guest regardless of what was requested.
 
+**Links and popups.** Every `<webview>` carries `allowpopups` so that main sees each request, then
+`handleGuestWindows` (`src/main/guest-windows.ts`) asks the pure `decideWindowOpen`
+(`src/shared/link-policy.ts`): outside links go to the system browser; sign-in pages, sized popups
+and same-service links open as a Beacon window sharing the service's session; anything that isn't
+http(s)/mailto/tel is blocked. Popups lead their title with the real host because they have no
+address bar, and are destroyed with the main window so quitting still works.
+
+**One copy at a time.** `src/main/single-instance.ts` must stay the first local import in `index.ts`,
+ahead of anything that opens `beacon.db`. The lock is per `userData`, so `npm run dev` exits
+immediately while an installed Beacon is running.
+
+**Crashed or failed pages** set an entry in `useLoadErrorStore`, which `LoadErrorOverlay` shows over
+the tile with a Reload button.
+
 ## The warm pool (`react-reverse-portal`)
+
+> **Measured 2026-12-21 (Electron 45): this does not actually hold.** A `<webview>` only runs while
+> it is attached to the visible document, and the portal detaches it whenever no `OutPortal` shows it.
+> So an enabled service with no tile never loads, closing a tile stops the service, and dragging or
+> swapping tiles reloads the page. The text below describes the intent, not the behavior. See
+> `TODO.md`.
 
 Every service's `<webview>` must stay mounted (warm — still receiving notifications) across tile
 opens/closes/drags without React unmounting it, which would destroy its loaded state. Solution:
@@ -267,7 +287,7 @@ so brand-new installs get them with no migration needed (the migration becomes a
 
 Per-service controls live in a `Popover` (`ServiceAdvancedPopover.tsx`) behind a new icon button on
 each row in the Services list, rather than inline — keeps the existing compact row layout intact
-across 15 services. Resolving a service's actual user-agent string is a pure function
+across every service. Resolving a service's actual user-agent string is a pure function
 (`src/shared/user-agents.ts`'s `resolveUserAgent`); the presets are static, hand-picked browser UA
 strings with no `Electron/x.x.x` token (that token is what makes some sites, e.g. WhatsApp Web,
 show an "unsupported/outdated browser" warning regardless of the real underlying Chromium version —
@@ -467,7 +487,9 @@ Each (tab, service) pair gets `getTabServicePartition(tabId, serviceId)` →
 `persist:tab-<tabId>-service-<serviceId>` (`src/main/session-manager.ts` still owns
 `configureSessionPermissions`, called from the `will-attach-webview` validator), so cookies/storage
 never leak between services *or* between tabs of the same service, and logins persist
-automatically. Only the `notifications` permission is granted; everything else is denied.
+automatically. `notifications` is always granted, mic/camera only when
+the service's `mediaEnabled` switch is on *and* the request comes from the service's own site
+(`isSameService`), and everything else is denied.
 
 Unread badge counts are parsed from `document.title` via a per-service regex
 (`src/shared/badge-parser.ts` — moved from `src/main/` since the renderer calls it directly now,
@@ -487,8 +509,8 @@ default `^\(([0-9]+)\)`, overridable per service via `badgeTitleRegex`).
   `notifications_custom_sound`, `notifications_bubble_position`. The pre-tabs `layout_tree` key is
   left as harmless dead data after migration, never written again.
 
-`DEFAULT_SERVICES` (`src/shared/default-services.ts`) now has 15 entries (the original 7, plus
-Slack, Discord, Signal, Instagram, X, LinkedIn, Outlook, Teams — added disabled by default so a
+`DEFAULT_SERVICES` (`src/shared/default-services.ts`) now has 14 entries (the original 7, plus
+Slack, Discord, Instagram, X, LinkedIn, Outlook, Teams — added disabled by default so a
 fresh install doesn't suddenly preload 8 more guest processes nobody asked for; enable per-service
 in Settings). For an install that already has a populated `services` table,
 `seedMissingDefaultServices` (`src/main/db/repository.ts`) runs alongside the existing
@@ -526,8 +548,7 @@ for the wallpaper feature (see above), defaulting to `1` (no change) otherwise.
   been built and smoke-tested. `mac.icon` points at a `.png`, not a real `.icns`; electron-builder's
   png→icns conversion has not been exercised since builds only happen on Windows so far. The tray
   icon is a plain PNG too — macOS's auto-dark-mode-adapting "template image" convention isn't used.
-- **User-agent presets are static strings** (`src/shared/user-agents.ts`) that will drift out of
-  date as real browser versions move on — cosmetic staleness, not a correctness bug.
+- **The iOS user-agent preset is a fixed string**; the Chrome ones follow the running engine.
 - **The notification bubble stack can grow off the top of the screen** if enough services notify
   at once on a short display — it only grows upward from a fixed bottom anchor, no wraparound or
   max-height/scroll handling.

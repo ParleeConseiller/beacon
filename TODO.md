@@ -16,6 +16,14 @@ that list here — check there first before adding something).
 - [ ] **Polished/licensed service icons.** Dock icons are original simple monoline glyphs, not
       real brand marks — fine functionally, not a finished visual design pass.
 
+## Main defect
+
+- [ ] **Services only run while they have an open tile.** Enabled services without one never load, so
+      they give no badges or notifications; closing a tile stops the service; dragging or swapping
+      tiles reloads the page (and would drop a call). Likely fix: keep every `<webview>` attached in
+      one fixed layer and position it over its tile, instead of moving it with `react-reverse-portal`.
+      Costs memory, since every enabled service would then really be running: measure it.
+
 ## Verification gaps
 
 - [ ] **macOS and Linux are untested.** `electron-builder.yml` targets all three platforms and
@@ -35,21 +43,16 @@ that list here — check there first before adding something).
       a fixed bottom-right anchor as bubbles stack up; enough simultaneous notifications could push
       it off the top of the screen. Low likelihood in practice (would need many services notifying
       at once), but not handled.
-- [ ] **User-agent presets (`src/shared/user-agents.ts`) are static strings.** They'll drift out of
-      date as real Chrome/Safari versions move on — cosmetic staleness, not a bug, but worth
-      refreshing occasionally so the "Desktop Chrome" preset stays current.
-- [ ] **The 8 newly added services (Slack, Discord, Signal, Instagram, X, LinkedIn, Outlook,
-      Teams) have only been confirmed to render their dock icon and load their login page** — none
-      have been logged into and checked for working badge counts (`badgeTitleRegex` still uses the
-      shared default pattern for all of them, unverified per-service) or actually-correct deep-link
-      URLs for the messaging-specific views (e.g. `x.com/messages`, `linkedin.com/messaging`).
+- [ ] **Slack, Discord, Instagram, X, LinkedIn, Outlook and Teams were only checked signed out.** All
+      reach their sign-in page (Outlook goes through a marketing page first). Badge counts and calls
+      still need a real login to confirm.
+- [ ] **Gmail's badge probably never counts.** Its title looks like "Inbox (3) - ...", but the default
+      pattern only matches a count at the start. Fixing the pattern alone would pop a bubble every
+      time you return to the inbox, because opening an email removes the count from the title.
 - [ ] **Automated tests only cover `src/shared/`** (`npm test`). Main-process persistence, IPC and
       the renderer are still verified by hand.
-- [ ] **Links and popups inside services are unhandled.** No `allowpopups`, window-open handler or
-      `openExternal` exists, so "open in new tab" links and popup logins probably do nothing.
-- [ ] **Mic/camera calls should fail.** `session-manager.ts` denies every permission except
-      notifications; needs a per-service opt-in.
-- [ ] **No single-instance lock, crashed/failed-page recovery, or auto-update.**
+- [ ] **No auto-update**, and the installer is unsigned.
+- [ ] **Screen sharing in calls isn't supported** (no display-media handler); mic and camera are.
 - [ ] **`npm audit` reports issues in electron-builder's own dependencies** (packaging tools, not
       shipped). No fixed electron-builder 26 exists yet; don't take `--force`, it downgrades to 25.
 - [ ] **RAM/launch-speed were never measured or tuned.** The original brief listed "minimize RAM

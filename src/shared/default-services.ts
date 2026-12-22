@@ -83,15 +83,6 @@ export const DEFAULT_SERVICES: ServiceConfig[] = [
     order: 8,
   },
   {
-    id: 'signal',
-    name: 'Signal',
-    url: 'https://web.signal.org',
-    icon: 'signal',
-    enabled: false,
-    preload: true,
-    order: 9,
-  },
-  {
     id: 'instagram',
     name: 'Instagram',
     url: 'https://www.instagram.com/direct/inbox/',
@@ -135,5 +126,6 @@ export const DEFAULT_SERVICES: ServiceConfig[] = [
     enabled: false,
     preload: true,
     order: 14,
+    userAgentMode: 'desktop',
   },
 ];

@@ -19,6 +19,7 @@ CREATE TABLE IF NOT EXISTS services (
   custom_user_agent TEXT,
   icon_border_color     TEXT,
   icon_internal_color   TEXT,
-  notifications_enabled INTEGER
+  notifications_enabled INTEGER,
+  media_enabled         INTEGER
 );
 `;

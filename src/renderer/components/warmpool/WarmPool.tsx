@@ -8,6 +8,8 @@ import { useWarmPoolStore, warmPoolKey } from '../../stores/useWarmPoolStore';
 import { useNavStateStore } from '../../stores/useNavStateStore';
 import { useTabsStore } from '../../stores/useTabsStore';
 import { useWallpaperStore } from '../../stores/useWallpaperStore';
+import { useLoadErrorStore } from '../../stores/useLoadErrorStore';
+import { ALLOW_POPUPS } from '../../lib/webview-attributes';
 
 interface WarmEntry {
   tabId: string;
@@ -50,7 +52,7 @@ export function WarmPool() {
       serviceId: service.id,
       badgeTitleRegex: service.badgeTitleRegex,
       zoomFactor: service.zoomFactor ?? 1,
-      userAgent: resolveUserAgent(service),
+      userAgent: resolveUserAgent(service, navigator.userAgent),
     })),
   );
   const warmKeysSorted = warmEntries
@@ -122,12 +124,30 @@ export function WarmPool() {
                 };
                 const onDomReady = (): void => el.setZoomFactor(zoomFactor);
 
+                const onStartLoading = (): void => useLoadErrorStore.getState().clearError(key);
+                const onFailLoad = (raw: Event): void => {
+                  const event = raw as Electron.DidFailLoadEvent;
+                  // -3 (ERR_ABORTED) is a navigation the page itself replaced or cancelled.
+                  if (!event.isMainFrame || event.errorCode === -3) return;
+                  useLoadErrorStore.getState().setError(key, { kind: 'failed', detail: event.errorDescription });
+                };
+                const onGone = (raw: Event): void => {
+                  if ((raw as Electron.RenderProcessGoneEvent).details.reason === 'clean-exit') return;
+                  useLoadErrorStore.getState().setError(key, { kind: 'crashed' });
+                };
+
+                el.addEventListener('did-start-loading', onStartLoading);
+                el.addEventListener('did-fail-load', onFailLoad);
+                el.addEventListener('render-process-gone', onGone);
                 el.addEventListener('page-title-updated', onTitleUpdate);
                 el.addEventListener('did-navigate', onNav);
                 el.addEventListener('did-navigate-in-page', onNav);
                 el.addEventListener('dom-ready', onDomReady);
 
                 return () => {
+                  el.removeEventListener('did-start-loading', onStartLoading);
+                  el.removeEventListener('did-fail-load', onFailLoad);
+                  el.removeEventListener('render-process-gone', onGone);
                   el.removeEventListener('page-title-updated', onTitleUpdate);
                   el.removeEventListener('did-navigate', onNav);
                   el.removeEventListener('did-navigate-in-page', onNav);
@@ -137,6 +157,7 @@ export function WarmPool() {
               src={services.find((service) => service.id === serviceId)?.url}
               partition={getTabServicePartition(tabId, serviceId)}
               useragent={userAgent}
+              {...ALLOW_POPUPS}
               style={{ width: '100%', height: '100%', opacity: webviewOpacity }}
             />
           </InPortal>

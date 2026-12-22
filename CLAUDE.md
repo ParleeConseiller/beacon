@@ -56,6 +56,9 @@ already-pinned `vite`/`react` majors before installing.
   the matching `<OutPortal>`. Moving a tile only changes which `OutPortal` shows it — the
   underlying `<webview>` DOM node and guest process are never touched. Don't render a `<webview>`
   directly inside `TileLeaf`/`TileNode` — it'll lose its loaded state on every tree edit.
+- **The "always warm" goal above is not met today** (measured 2026-12-21): the portal detaches a
+  `<webview>` that no tile shows, which stops it, and moving a tile reloads its page. Don't rely on
+  a service running without a tile until the `TODO.md` item about it is done.
 - **Warmth is gated by `enabled && preload`, not by whether a service currently has a tile.**
   This was a real near-bug caught during implementation: gating by tile-presence would have
   silently broken "always warm regardless of being open," a principle from the very first phase of

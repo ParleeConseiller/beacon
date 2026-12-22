@@ -4,6 +4,7 @@ import type { NotificationBubble } from '@shared/types';
 import { IPC } from '@shared/ipc-channels';
 import { appState } from './app-state';
 import { registerWebviewSecurity } from './main-window';
+import { hasOpenPopups } from './guest-windows';
 
 const BUBBLE_SIZE_PX = 56;
 const STACK_PADDING_PX = 16;
@@ -163,7 +164,8 @@ function openExpandWindow(serviceId: string): void {
     }, 250);
   });
   window.on('blur', () => {
-    if (armed) window.close();
+    // A sign-in popup takes focus too, and closing its opener here would break the login.
+    if (armed && !hasOpenPopups()) window.close();
   });
   window.on('closed', () => {
     if (expandWindow === window) expandWindow = null;
