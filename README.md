@@ -24,8 +24,8 @@ all. No accounts, no cloud backend, no telemetry: everything lives locally on yo
 
 ## Documentation map
 
-- [`CLAUDE.md`](CLAUDE.md) — conventions and instructions for working on this codebase (start here
-  before making changes).
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — how the codebase works (start here before making
+  changes).
 - [`docs/PLAN.md`](docs/PLAN.md) — the original single-view V1 plan.
 - [`docs/PLAN_TILING.md`](docs/PLAN_TILING.md) — the tiling-layout pivot plan.
 - [`docs/PLAN_WEBVIEW_MIGRATION.md`](docs/PLAN_WEBVIEW_MIGRATION.md) — the `<webview>` migration +

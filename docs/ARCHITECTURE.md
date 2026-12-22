@@ -360,8 +360,7 @@ getting a smaller bump as distance increases. `dockHoverMagnify` (default `true`
 `dockCollapsed`, since `GeneralSettingsTab` needs to read/edit the live value. Verified by logging
 the computed scale array while scripting real OS-level mouse movement across the dock (same
 PowerShell/`user32.dll` technique used for the drag-gesture and tray tests) — a screenshot timed
-against a one-shot mouse teleport proved unreliable (see "Verification expectations" in
-`CLAUDE.md`) because `SetCursorPos` alone doesn't generate the `WM_MOUSEMOVE` Chromium listens
+against a one-shot mouse teleport proved unreliable because `SetCursorPos` alone doesn't generate the `WM_MOUSEMOVE` Chromium listens
 for; small relative `mouse_event` deltas after positioning do.
 
 ## Chat-bubble notifications (the flagship feature)

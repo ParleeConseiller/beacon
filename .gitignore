@@ -14,3 +14,6 @@ Thumbs.db
 .dev.vars
 .dev.vars.*
 .wrangler/
+
+# Local development notes, kept on this machine only
+/CLAUDE.md
