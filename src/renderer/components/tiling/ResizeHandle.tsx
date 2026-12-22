@@ -83,7 +83,7 @@ export function ResizeHandle({
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
       className={cn(
-        'group flex flex-shrink-0 items-center justify-center',
+        'group pointer-events-auto flex flex-shrink-0 items-center justify-center',
         isRow ? 'w-1.5 cursor-ew-resize' : 'h-1.5 cursor-ns-resize',
       )}
     >

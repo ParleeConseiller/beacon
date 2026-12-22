@@ -6,7 +6,7 @@ pitch, `docs/ARCHITECTURE.md` for how it's actually built, `docs/PLAN.md`/`docs/
 the Wave-Terminal-style tiling pivot, then the `<webview>`+tabs+titlebar+wallpaper round),
 `NOT_FOR_V1.md` for what's explicitly out of scope, and `TODO.md` for what's known to still be
 missing or rough. Read `docs/ARCHITECTURE.md` before making non-trivial changes — it documents
-real gotchas (the `<webview>`/reverse-portal warm pool, the wallpaper protocol privilege
+real gotchas (the `<webview>` warm pool, the wallpaper protocol privilege
 requirement, tab-scoped partitions) that are easy to silently break.
 
 ## Tech stack (non-negotiable — don't swap these without asking)
@@ -16,8 +16,7 @@ Tailwind v4 (CSS-first `@theme` tokens in `src/renderer/index.css`, not a `tailw
 hand-rolled shadcn-style primitives over Radix (`src/renderer/components/ui/`), `motion` for
 animation, **Zustand** for renderer state (not Jotai, even though Wave Terminal — the design
 inspiration — uses Jotai), `better-sqlite3` for persistence, `react-dnd` for tile drag-and-drop,
-`react-reverse-portal` for keeping `<webview>`s mounted across tile moves, electron-builder for
-packaging.
+electron-builder for packaging.
 
 When adding a dependency, pin the exact current version via `npm view <pkg> version` /
 `npm view <pkg> peerDependencies` rather than guessing a version from memory — training data goes
@@ -49,21 +48,13 @@ already-pinned `vite`/`react` majors before installing.
   tooltips/drag-overlays/wallpaper all work correctly now. If you're about to reach for
   `WebContentsView`/`BrowserView` for anything, don't — use `<webview>` and follow the existing
   pattern.
-- **Every service's `<webview>` must stay mounted across tile moves/opens/closes** (the "always
-  warm" principle — closing a tile shouldn't stop a service from receiving notifications). This is
-  solved with `react-reverse-portal`: `WarmPool.tsx` (rendered once, outside the tiling tree) owns
-  one `<InPortal>` per `(tabId, serviceId)` key; whichever `TileLeaf` displays that service renders
-  the matching `<OutPortal>`. Moving a tile only changes which `OutPortal` shows it — the
-  underlying `<webview>` DOM node and guest process are never touched. Don't render a `<webview>`
-  directly inside `TileLeaf`/`TileNode` — it'll lose its loaded state on every tree edit.
-- **The "always warm" goal above is not met today** (measured 2026-12-21): the portal detaches a
-  `<webview>` that no tile shows, which stops it, and moving a tile reloads its page. Don't rely on
-  a service running without a tile until the `TODO.md` item about it is done.
-- **Warmth is gated by `enabled && preload`, not by whether a service currently has a tile.**
-  This was a real near-bug caught during implementation: gating by tile-presence would have
-  silently broken "always warm regardless of being open," a principle from the very first phase of
-  this project. The `tabWarmth` setting controls *which tabs* get warmed (active tab only vs.
-  every tab), not whether an untiled-but-enabled service stays warm within a warmed tab.
+- **A `<webview>` must never move in the DOM or get `display: none`**: either one restarts or stops its
+  page. `WarmPool.tsx` therefore renders every running page as a sibling in one fixed layer, in a
+  stable order, and pins it over its tile with CSS anchor positioning. Don't render a `<webview>`
+  inside `TileLeaf`/`TileNode`, don't portal it, and don't sort that list by dock order. Tiles sit
+  above the pages with `pointer-events: none`, so new tile controls need `pointer-events-auto`.
+- **A service runs if it is enabled and either "Keep running in background" (`preload`) is on or it has
+  a tile** (`src/shared/running-services.ts`). `tabWarmth` controls *which tabs* that applies to.
 - **Badges and navigation are renderer-sourced now**, not main-sourced. `<webview>` exposes
   `page-title-updated`/`did-navigate`/`did-navigate-in-page` as real DOM events directly on the
   element (`addEventListener`, not JSX props) and `goBack()`/`goForward()`/`reload()`/`getURL()`
@@ -176,6 +167,8 @@ should be reached for again before claiming something visual/gestural is fixed:
   `SendKeys` (e.g. simulating Alt+F4) goes to whichever window actually has focus, not the target —
   it looks like "nothing happened" with no error. `[user32]::SetForegroundWindow(hWnd)` on the
   actual window handle (from `Get-Process`'s `MainWindowHandle`) is the reliable alternative.
+- **A covered window stops drawing**, so `capturePage()` can return a stale frame with empty tiles. Keep
+  the window on top (`setAlwaysOnTop`) and capture one window at a time.
 - When a visual/behavioral claim can't be confirmed by a screenshot (timing-sensitive, or the
   effect only shows during a transient hover/drag), a **temporary `console.log` inside the actual
   code path**, forwarded to the main process via a `webContents.on('console-message', ...)`
@@ -200,7 +193,7 @@ should be reached for again before claiming something visual/gestural is fixed:
 Baseline verification is still `test`/`typecheck`/`lint`/`build` clean, launching the built app and
 checking main-process console output for errors, direct SQLite/filesystem inspection for
 persistence correctness, and temporary `console.log` instrumentation for *positioning*/*timing*/
-*identity* bugs (does this guest process survive a portal move? does this protocol handler
+*identity* bugs (does this guest process survive a tile move? does this protocol handler
 actually fire?). But when a bug report is specifically "X isn't visible" or "X doesn't drag," reach
 for the screenshot/drag-simulation techniques above rather than declaring it fixed from code
 inspection alone — a real screenshot once caught that a wallpaper "fix" was actually pointing at a

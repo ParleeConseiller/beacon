@@ -113,6 +113,19 @@ export function ServiceAdvancedPopover({ service, onUpdate, children }: ServiceA
               )}
             </div>
           </div>
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <p className="text-xs font-medium text-foreground">Keep running in background</p>
+              <p className="text-[11px] text-muted-foreground">
+                Badges and notifications work without an open tile. Off saves memory.
+              </p>
+            </div>
+            <Switch
+              aria-label="Keep running in background"
+              checked={service.preload}
+              onCheckedChange={(checked) => onUpdate({ preload: checked })}
+            />
+          </div>
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-foreground">Notify on new messages</span>
             <Switch

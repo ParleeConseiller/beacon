@@ -16,14 +16,6 @@ that list here — check there first before adding something).
 - [ ] **Polished/licensed service icons.** Dock icons are original simple monoline glyphs, not
       real brand marks — fine functionally, not a finished visual design pass.
 
-## Main defect
-
-- [ ] **Services only run while they have an open tile.** Enabled services without one never load, so
-      they give no badges or notifications; closing a tile stops the service; dragging or swapping
-      tiles reloads the page (and would drop a call). Likely fix: keep every `<webview>` attached in
-      one fixed layer and position it over its tile, instead of moving it with `react-reverse-portal`.
-      Costs memory, since every enabled service would then really be running: measure it.
-
 ## Verification gaps
 
 - [ ] **macOS and Linux are untested.** `electron-builder.yml` targets all three platforms and
@@ -55,9 +47,8 @@ that list here — check there first before adding something).
 - [ ] **Screen sharing in calls isn't supported** (no display-media handler); mic and camera are.
 - [ ] **`npm audit` reports issues in electron-builder's own dependencies** (packaging tools, not
       shipped). No fixed electron-builder 26 exists yet; don't take `--force`, it downgrades to 25.
-- [ ] **RAM/launch-speed were never measured or tuned.** The original brief listed "minimize RAM
-      usage" and "launch quickly" as goals. Tabs can now multiply the always-warm service count
-      (under "all tabs warm"); no profiling or optimization work has happened.
+- [ ] **Memory was only measured signed out** (figures in `docs/ARCHITECTURE.md`), and launch speed
+      hasn't been tuned: every background service loads at once at startup.
 
 ## Known rough edges (see `docs/ARCHITECTURE.md` for detail)
 

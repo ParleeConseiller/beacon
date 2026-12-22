@@ -5,9 +5,10 @@ import { useLayoutStore } from '../../stores/useLayoutStore';
 import { TileNode } from './TileNode';
 import { EmptyGridPlaceholder } from './EmptyGridPlaceholder';
 import { MagnifyBackdrop } from './MagnifyBackdrop';
+import { WarmPool } from '../warmpool/WarmPool';
 
-/** Top-level grid container. Content is now a normal DOM <webview> (via the warm pool's
- *  OutPortal), so there's no native-view bounds to measure/report anymore — magnify is just CSS. */
+/** Top-level grid container. The tiles are only frames: they sit above the pages (WarmPool), which are
+ *  anchored to them, and let the pointer through everywhere except on their own controls. */
 export function TileLayout() {
   const rootNode = useLayoutStore((state) => state.liveTree.rootNode);
   const magnifiedNodeId = useLayoutStore((state) => state.liveTree.magnifiedNodeId);
@@ -17,13 +18,17 @@ export function TileLayout() {
   return (
     <DndProvider backend={HTML5Backend}>
       <div className="relative h-full flex-1 overflow-hidden p-1.5">
-        {magnifiedNode ? (
-          <MagnifyBackdrop node={magnifiedNode} />
-        ) : rootNode ? (
-          <TileNode node={rootNode} />
-        ) : (
-          <EmptyGridPlaceholder />
-        )}
+        <div className="pointer-events-none relative z-10 h-full w-full">
+          {magnifiedNode ? (
+            <MagnifyBackdrop node={magnifiedNode} />
+          ) : rootNode ? (
+            <TileNode node={rootNode} />
+          ) : (
+            <EmptyGridPlaceholder />
+          )}
+        </div>
+        {/* After the tiles on purpose: an element can only be anchored to one that precedes it. */}
+        <WarmPool />
       </div>
     </DndProvider>
   );

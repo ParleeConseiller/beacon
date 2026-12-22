@@ -1,6 +1,6 @@
 {
   "name": "beacon",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Beacon — a communication cockpit desktop appliance.",
   "private": true,
   "type": "module",
@@ -35,7 +35,6 @@
     "react-dnd": "^16.0.1",
     "react-dnd-html5-backend": "^16.0.1",
     "react-dom": "^19.2.7",
-    "react-reverse-portal": "^2.3.0",
     "tailwind-merge": "^3.6.0",
     "zustand": "^5.0.14"
   },

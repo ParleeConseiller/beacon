@@ -5,7 +5,8 @@ export interface ServiceConfig {
   /** Icon identifier; resolved to resources/icons/services/<icon>.svg */
   icon: string;
   enabled: boolean;
-  /** Whether this service should be loaded (and kept warm) at app startup. */
+  /** "Keep running in background": load at startup and keep running without a tile. When false, the
+   *  service only runs while it has one. */
   preload: boolean;
   /** Sort order in the dock, ascending. */
   order: number;

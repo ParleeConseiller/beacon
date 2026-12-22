@@ -76,9 +76,9 @@ Each service runs in its own `<webview>` (a real DOM element, not a separate nat
 matters: it's what lets Settings/tooltips render above it, drag-and-drop receive events, and the
 wallpaper show through it), with its own per-tab session partition
 (`persist:tab-<tabId>-service-<serviceId>`) so logins/cookies survive restarts and never leak
-between services or between tabs of the same service. Enabled services stay warm in the
-background regardless of whether they currently have an open tile, so notifications keep arriving
-— for the active tab by default, or every tab if you turn on "keep all tabs warm" in Settings.
+between services or between tabs of the same service. Enabled services keep running in
+the background without an open tile, so notifications keep arriving (each has a "Keep running in
+background" switch, off saves memory) — for the active tab by default, or every tab if you turn on "keep all tabs warm" in Settings.
 
 The center area is a tiling layout (ported tree mechanics from Wave Terminal, rebuilt on Zustand
 instead of Jotai) — click a dock icon to open a service as a tile, drag tiles by their header to

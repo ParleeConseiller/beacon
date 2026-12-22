@@ -5,7 +5,6 @@ import { TileLayout } from './components/tiling/TileLayout';
 import { TitleBar } from './components/titlebar/TitleBar';
 import { SettingsDialog } from './components/settings/SettingsDialog';
 import { AboutDialog } from './components/dock/AboutDialog';
-import { WarmPool } from './components/warmpool/WarmPool';
 import { Wallpaper } from './components/wallpaper/Wallpaper';
 import { TooltipProvider } from './components/ui/tooltip';
 import { useMainProcessSync } from './hooks/useMainProcessSync';
@@ -45,7 +44,6 @@ export default function App() {
       </div>
       <SettingsDialog />
       <AboutDialog />
-      <WarmPool />
     </TooltipProvider>
   );
 }

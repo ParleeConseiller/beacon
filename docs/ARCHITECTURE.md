@@ -49,36 +49,35 @@ immediately while an installed Beacon is running.
 **Crashed or failed pages** set an entry in `useLoadErrorStore`, which `LoadErrorOverlay` shows over
 the tile with a Reload button.
 
-## The warm pool (`react-reverse-portal`)
+## The warm pool
 
-> **Measured 2026-12-21 (Electron 45): this does not actually hold.** A `<webview>` only runs while
-> it is attached to the visible document, and the portal detaches it whenever no `OutPortal` shows it.
-> So an enabled service with no tile never loads, closing a tile stops the service, and dragging or
-> swapping tiles reloads the page. The text below describes the intent, not the behavior. See
-> `TODO.md`.
+Electron ends a `<webview>`'s page whenever the element leaves the document, even for a moment, and
+`display: none` stops it too. (An earlier version moved pages between tiles with
+`react-reverse-portal`, which detaches them: untiled services never ran and dragging a tile reloaded
+it.) So pages never move:
 
-Every service's `<webview>` must stay mounted (warm — still receiving notifications) across tile
-opens/closes/drags without React unmounting it, which would destroy its loaded state. Solution:
-`src/renderer/components/warmpool/WarmPool.tsx`, rendered once in `App.tsx` outside the tiling
-tree, holds one `react-reverse-portal` node per `(tabId, serviceId)` key
-(`src/renderer/stores/useWarmPoolStore.ts`, keyed via `warmPoolKey`) wrapping the actual
-`<webview>` in an `<InPortal>`. Whichever `TileLeaf` currently displays that service renders the
-matching `<OutPortal>` — moving a tile in the tree only changes which `OutPortal` shows it; the
-underlying DOM node and guest process are never touched. Verified directly: dragging a tile to a
-new position does not refire `did-navigate` on its `<webview>` and the guest's loaded state
-survives, confirmed by watching real navigation events during a multi-service launch.
+- `WarmPool.tsx` renders one `ServiceWebview` per running service, all siblings in one layer inside
+  `TileLayout`. `getRunningServices` (`src/shared/running-services.ts`) decides which run, in an order
+  that ignores dock and tile order, because reordering siblings would move them in the DOM.
+- A tile's body only declares a CSS anchor (`tileAnchorName`); the page is pinned to it with anchor
+  positioning, so it follows resizes and drags with no measuring in JS. The layer must come after the
+  tiles in the DOM and share their containing block, or the anchors don't resolve.
+- Pages without a tile are `visibility: hidden` at full size, and keep running.
+- The tiles sit above the pages and are `pointer-events: none` except for their own controls. Anything
+  new in a tile that must be clickable needs `pointer-events-auto`. Pages ignore the pointer during a
+  drag or resize, otherwise they would swallow it.
 
-**Warmth gating.** `WarmPool` warms every `enabled && preload` service — independent of whether
-it currently has a tile anywhere, preserving the "always warm, no interaction needed" principle
-from the original brief — for whichever tab(s) `AppState.tabWarmth` says should be warm:
-`'active-only'` (default) warms just the active tab's services; `'all-warm'` warms every tab's
-services simultaneously (memory cost scales with tab count × service count, surfaced as an
-explicit Settings toggle with that trade-off spelled out in the UI copy).
+**What runs.** In a warm tab, every enabled service with "Keep running in background" on (`preload`),
+plus any service that has a tile. `AppState.tabWarmth` picks the warm tabs: `'active-only'` (default)
+or `'all-warm'`. When a service stops, `WarmPool` clears its badge, since nothing could update it.
+
+**Memory** (Windows, signed out, 2026-12-21): the 2 tiled services alone took 573 MB private; all 7
+enabled services took 849 MB, about 55 MB more each. Signed-in services will use more.
 
 **Badges and navigation are now renderer-sourced**, not main-sourced. `<webview>` exposes
 `page-title-updated`, `did-navigate`, `did-navigate-in-page` as real DOM events directly on the
-element (`addEventListener`, not JSX props — `WarmPool`'s `ref` callback wires these and returns a
-cleanup function, a React 19 feature). Badge counts still get centrally broadcast via a lightweight
+element (`addEventListener`, not JSX props — an effect in
+`ServiceWebview` wires these). Badge counts still get centrally broadcast via a lightweight
 `BADGE_REPORT` invoke (renderer → main → `BADGES_UPDATE` broadcast, same shape as before, just
 sourced differently) since dock badges need cross-component visibility; nav state
 (`useNavStateStore`) is now purely renderer-local with no IPC at all. `PaneHeader`'s back/forward/
@@ -111,11 +110,10 @@ instead of guessing which service belongs there; picking one calls `fillEmptyLea
 
 **Magnify** is now just CSS/component-tree logic — no special bounds math needed. `TileLayout.tsx`
 swaps to rendering only `MagnifyBackdrop` (one full-size `TileLeaf`) instead of the normal grid
-while a node is magnified; everything else's `<webview>` keeps running in the (now invisible)
-warm pool exactly as if its tile were closed. Not persisted (`magnifiedNodeId` cleared on load).
+while a node is magnified; the other tiles' pages are hidden but keep running. Not persisted (`magnifiedNodeId` cleared on load).
 
 **Open vs. enabled**, unchanged in concept: a tab's `layoutTree` is the sole record of which
-services have a tile in that tab. `ServiceConfig.enabled` means "exists and is warm,"
+services have a tile in that tab. `ServiceConfig.enabled` means "exists,"
 independently. Disabling/removing a service strips its tile from *every* tab's tree
 (`closeTileForService` in `ipc-handlers.ts` now loops over `appState.getState().tabs`).
 
@@ -206,7 +204,7 @@ no errors, but actual on-screen visibility still needs the user's own eyes.
 
 **Opacity** (`wallpaperContentOpacity`, 0-100, default 100/unchanged when no wallpaper, ~92 when
 one is freshly set) applies to two things: each `<webview>`'s own inline `opacity` style
-(`WarmPool.tsx`), and a `--glass-opacity-multiplier` CSS variable (set on `document.documentElement`
+(`ServiceWebview.tsx`), and a `--glass-opacity-multiplier` CSS variable (set on `document.documentElement`
 via a `useEffect` in `App.tsx` — not a wrapping `<div>`, since Settings/tooltips render through
 Radix portals to `document.body`, outside any in-tree wrapper) that the existing `--color-glass*`
 tokens' alpha channels multiply by in `index.css` (`calc(55% * var(--glass-opacity-multiplier, 1))`,
@@ -296,14 +294,12 @@ picking the "Desktop Chrome" preset clears it).
 Zoom and user-agent are applied differently to an already-warm `<webview>`, because they have
 different live-update characteristics:
 - **Zoom** applies instantly via `webview.setZoomFactor()`, called once on `dom-ready` for the
-  initial value and again (via a diffing effect in `WarmPool.tsx` that tracks what was last applied
-  per warm-pool key) whenever the setting changes — no reload needed.
+  initial value and again (via an effect in `ServiceWebview.tsx`) whenever the setting changes — no reload needed.
 - **User-agent** is set via the `useragent` JSX attribute, which only takes effect on the guest's
   *initial* attach. There's no reliable API to reset an already-attached guest back to Electron's
   own default UA once overridden (`webContents.setUserAgent('')` does not mean "use the default" —
   it sets the UA to a literal empty string). So a UA setting change instead tears down and
-  recreates the warm-pool portal/`<webview>` for that entry (the same `removePortal`/`createPortal`
-  mechanism already used for tab-warmth changes), forcing a clean re-attach with the new
+  recreates that `<webview>` (the user agent is part of its React `key`), forcing a clean re-attach with the new
   `useragent` value from the JSX. The Settings popover tells the user this reloads the service.
 
 ## Per-service icon colors & dock hover magnification

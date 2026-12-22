@@ -1,13 +1,13 @@
 import { useRef } from 'react';
 import { useDrag } from 'react-dnd';
-import { OutPortal } from 'react-reverse-portal';
 import { motion } from 'motion/react';
 import { X } from 'lucide-react';
 import type { LayoutNode } from '@shared/types';
 import { useLayoutStore } from '../../stores/useLayoutStore';
 import { useServicesStore } from '../../stores/useServicesStore';
-import { useWarmPoolStore, warmPoolKey } from '../../stores/useWarmPoolStore';
+import { warmPoolKey } from '../../stores/useWarmPoolStore';
 import { cn } from '../../lib/cn';
+import { tileAnchorName } from '../../lib/tile-anchor';
 import { tilePop, tilePopTransition } from '../../lib/motion-presets';
 import { TileDropOverlay } from './TileDropOverlay';
 import { PaneHeader } from './PaneHeader';
@@ -20,9 +20,9 @@ interface TileLeafProps {
   node: LayoutNode;
 }
 
-/** A single visible tile: header (drag handle + navigation chrome) + the native-view placeholder
- *  + the drop-zone overlay for receiving other tiles being dragged onto this one. A freshly-split
- *  leaf with no service yet shows a simplified header + EmptySplitPicker instead. */
+/** A single visible tile: header (drag handle + navigation chrome), the page's place (WarmPool draws the
+ *  page itself, anchored here), and the drop-zone overlay for tiles dragged onto this one. A freshly
+ *  split leaf with no service yet shows a simplified header + EmptySplitPicker instead. */
 export function TileLeaf({ node }: TileLeafProps) {
   const serviceId = node.data!.serviceId;
   const activeTabId = useLayoutStore((state) => state.activeTabId);
@@ -34,11 +34,6 @@ export function TileLeaf({ node }: TileLeafProps) {
   const isFocused = serviceId !== null && serviceId === focusedServiceId;
   const serviceName = useServicesStore((state) => state.services.find((s) => s.id === serviceId)?.name);
   const containerRef = useRef<HTMLDivElement>(null);
-  // Re-render when the warm pool's portal map changes (e.g. right after this service warms up).
-  useWarmPoolStore((state) => state.version);
-  const portalNode = useWarmPoolStore((state) =>
-    serviceId ? state.portals.get(warmPoolKey(activeTabId, serviceId)) : undefined,
-  );
 
   const [{ isDragSource }, drag] = useDrag<TileDragItem, unknown, { isDragSource: boolean }>(
     () => ({
@@ -60,7 +55,9 @@ export function TileLeaf({ node }: TileLeafProps) {
       transition={tilePopTransition}
       onMouseDownCapture={() => focusTile(node.id)}
       className={cn(
-        'relative flex h-full w-full flex-col overflow-hidden rounded-lg border bg-glass',
+        'relative flex h-full w-full flex-col overflow-hidden rounded-lg border',
+        // With a service, the page behind this tile supplies the background instead.
+        !serviceId && 'pointer-events-auto bg-glass',
         isFocused ? 'border-accent' : 'border-glass-border',
         isDragSource && 'opacity-40',
       )}
@@ -73,8 +70,7 @@ export function TileLeaf({ node }: TileLeafProps) {
               drag(el);
             }}
           />
-          <div className="relative flex-1">
-            {portalNode && <OutPortal node={portalNode} />}
+          <div className="relative min-h-0 flex-1" style={{ anchorName: tileAnchorName(serviceId) }}>
             <LoadErrorOverlay warmKey={warmPoolKey(activeTabId, serviceId)} serviceName={serviceName ?? serviceId} />
             <TileDropOverlay node={node} containerRef={containerRef} />
           </div>

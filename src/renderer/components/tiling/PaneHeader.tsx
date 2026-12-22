@@ -60,7 +60,7 @@ export const PaneHeader = forwardRef<HTMLDivElement, PaneHeaderProps>(function P
   return (
     <div
       ref={dragRef}
-      className="flex h-9 flex-shrink-0 cursor-grab items-center gap-1 border-b border-glass-border bg-glass px-2 backdrop-blur-xl"
+      className="pointer-events-auto flex h-9 flex-shrink-0 cursor-grab items-center gap-1 border-b border-glass-border bg-glass px-2 backdrop-blur-xl"
     >
       {iconSrc ? <img src={iconSrc} alt="" className="h-4 w-4 flex-shrink-0" /> : null}
       <span className="ml-0.5 flex-shrink-0 truncate text-xs font-medium text-foreground">

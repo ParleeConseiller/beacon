@@ -15,7 +15,7 @@ export function LoadErrorOverlay({ warmKey, serviceName }: LoadErrorOverlayProps
   return (
     <div
       role="alert"
-      className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-background p-4 text-center"
+      className="pointer-events-auto absolute inset-0 flex flex-col items-center justify-center gap-2 bg-background p-4 text-center"
     >
       <p className="text-sm text-foreground">
         {error.kind === 'crashed' ? `${serviceName} stopped working` : `${serviceName} couldn't load`}
