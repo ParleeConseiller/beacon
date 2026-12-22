@@ -1,11 +1,20 @@
 import type { LayoutNode, LayoutTreeState, ServiceConfig, TabState, TabWarmth } from './types';
 import { findNode, walkNodes } from './layout-tree';
 
+/** Composite key so the same service can run independently in several tabs without colliding. */
+export function warmPoolKey(tabId: string, serviceId: string): string {
+  return `${tabId}:${serviceId}`;
+}
+
 export interface RunningService {
   tabId: string;
   service: ServiceConfig;
   /** True when a tile on screen shows it right now; otherwise it runs in the background. */
   visible: boolean;
+}
+
+export function runningServiceKey(entry: RunningService): string {
+  return warmPoolKey(entry.tabId, entry.service.id);
 }
 
 function tiledServiceIds(root: LayoutNode | null | undefined): Set<string> {
@@ -47,6 +56,26 @@ export function getRunningServices(input: {
     }
   }
 
-  const key = (entry: RunningService): string => `${entry.tabId}:${entry.service.id}`;
-  return running.sort((a, b) => (key(a) < key(b) ? -1 : 1));
+  return running.sort((a, b) => (runningServiceKey(a) < runningServiceKey(b) ? -1 : 1));
+}
+
+/** Which pages may exist right now. Everything on screen starts at once; background pages follow one at
+ *  a time in dock order, each waiting until all started pages have settled (finished loading, or taken
+ *  too long), so they don't slow down what the user is looking at. */
+export function getStartedKeys(
+  running: RunningService[],
+  started: ReadonlySet<string>,
+  settled: ReadonlySet<string>,
+): Set<string> {
+  const next = new Set<string>();
+  const waiting: RunningService[] = [];
+  for (const entry of running) {
+    const key = runningServiceKey(entry);
+    if (entry.visible || started.has(key)) next.add(key);
+    else waiting.push(entry);
+  }
+  if (waiting.length > 0 && [...next].every((key) => settled.has(key))) {
+    next.add(runningServiceKey(waiting.reduce((a, b) => (b.service.order < a.service.order ? b : a))));
+  }
+  return next;
 }

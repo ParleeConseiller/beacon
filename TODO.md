@@ -38,17 +38,15 @@ that list here — check there first before adding something).
 - [ ] **Slack, Discord, Instagram, X, LinkedIn, Outlook and Teams were only checked signed out.** All
       reach their sign-in page (Outlook goes through a marketing page first). Badge counts and calls
       still need a real login to confirm.
-- [ ] **Gmail's badge probably never counts.** Its title looks like "Inbox (3) - ...", but the default
-      pattern only matches a count at the start. Fixing the pattern alone would pop a bubble every
-      time you return to the inbox, because opening an email removes the count from the title.
+- [ ] **Gmail's count was only tested against a stand-in page**, not a real inbox. It can't update while
+      an email or another label is open, only once the inbox is showing again.
 - [ ] **Automated tests only cover `src/shared/`** (`npm test`). Main-process persistence, IPC and
       the renderer are still verified by hand.
 - [ ] **No auto-update**, and the installer is unsigned.
 - [ ] **Screen sharing in calls isn't supported** (no display-media handler); mic and camera are.
 - [ ] **`npm audit` reports issues in electron-builder's own dependencies** (packaging tools, not
       shipped). No fixed electron-builder 26 exists yet; don't take `--force`, it downgrades to 25.
-- [ ] **Memory was only measured signed out** (figures in `docs/ARCHITECTURE.md`), and launch speed
-      hasn't been tuned: every background service loads at once at startup.
+- [ ] **Memory and launch time were only measured signed out** (figures in `docs/ARCHITECTURE.md`).
 
 ## Known rough edges (see `docs/ARCHITECTURE.md` for detail)
 

@@ -1,13 +1,18 @@
 import { useEffect, useRef } from 'react';
 import type { ServiceConfig } from '@shared/types';
 import { getTabServicePartition } from '@shared/session-partition';
-import { parseBadgeCount } from '@shared/badge-parser';
+import { readUnreadCount } from '@shared/badge-parser';
 import { warmPoolKey, useWarmPoolStore } from '../../stores/useWarmPoolStore';
 import { useNavStateStore } from '../../stores/useNavStateStore';
 import { useLoadErrorStore } from '../../stores/useLoadErrorStore';
 import { ALLOW_POPUPS } from '../../lib/webview-attributes';
 import { tileAnchorName } from '../../lib/tile-anchor';
 import { cn } from '../../lib/cn';
+
+/** How long a page may hold up the background pages queued behind it. */
+const SETTLE_TIMEOUT_MS = 5000;
+/** Lets a page's title and address both catch up before they are read together. */
+const BADGE_READ_DELAY_MS = 300;
 
 interface ServiceWebviewProps {
   tabId: string;
@@ -35,9 +40,16 @@ export function ServiceWebview({ tabId, service, visible, userAgent, opacity }: 
     const { clearError, setError } = useLoadErrorStore.getState();
     useWarmPoolStore.getState().setWebviewRef(key, el);
 
-    const onTitleUpdate = (): void => {
-      const count = parseBadgeCount(el.getTitle(), latest.current.badgeTitleRegex);
-      void window.beaconAPI.reportBadge(service.id, count);
+    const settle = (): void => useWarmPoolStore.getState().setSettled(key, true);
+    const settleTimer = setTimeout(settle, SETTLE_TIMEOUT_MS);
+
+    let badgeTimer: ReturnType<typeof setTimeout> | undefined;
+    const scheduleBadgeRead = (): void => {
+      clearTimeout(badgeTimer);
+      badgeTimer = setTimeout(() => {
+        const count = readUnreadCount(el.getTitle(), el.getURL(), latest.current.badgeTitleRegex);
+        if (count !== undefined) void window.beaconAPI.reportBadge(service.id, count);
+      }, BADGE_READ_DELAY_MS);
     };
     const onNav = (): void => {
       useNavStateStore.getState().setNavState(service.id, {
@@ -63,7 +75,9 @@ export function ServiceWebview({ tabId, service, visible, userAgent, opacity }: 
     };
 
     const listeners: [string, (event: Event) => void][] = [
-      ['page-title-updated', onTitleUpdate],
+      ['page-title-updated', scheduleBadgeRead],
+      ['did-navigate-in-page', scheduleBadgeRead],
+      ['did-stop-loading', settle],
       ['did-navigate', onNav],
       ['did-navigate-in-page', onNav],
       ['dom-ready', onDomReady],
@@ -74,6 +88,9 @@ export function ServiceWebview({ tabId, service, visible, userAgent, opacity }: 
     for (const [name, listener] of listeners) el.addEventListener(name, listener);
     return () => {
       for (const [name, listener] of listeners) el.removeEventListener(name, listener);
+      clearTimeout(settleTimer);
+      clearTimeout(badgeTimer);
+      useWarmPoolStore.getState().setSettled(key, false);
       useWarmPoolStore.getState().setWebviewRef(key, null);
       clearError(key);
     };

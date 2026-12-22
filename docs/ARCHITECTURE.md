@@ -71,6 +71,11 @@ it.) So pages never move:
 plus any service that has a tile. `AppState.tabWarmth` picks the warm tabs: `'active-only'` (default)
 or `'all-warm'`. When a service stops, `WarmPool` clears its badge, since nothing could update it.
 
+**Start order.** Pages on screen load at once; background pages follow one at a time in dock order
+(`getStartedKeys`), each waiting until the started ones finish loading or 5 seconds pass. Opening a
+waiting service starts it immediately. Measured signed out with 2 tiles and 7 services, median of 8
+launches: tiles ready in 3.3 s, against 5.6 s when everything loaded together.
+
 **Memory** (Windows, signed out, 2026-12-21): the 2 tiled services alone took 573 MB private; all 7
 enabled services took 849 MB, about 55 MB more each. Signed-in services will use more.
 
@@ -83,6 +88,12 @@ sourced differently) since dock badges need cross-component visibility; nav stat
 (`useNavStateStore`) is now purely renderer-local with no IPC at all. `PaneHeader`'s back/forward/
 reload buttons call `goBack()`/`goForward()`/`reload()` directly on the warm pool's `<webview>`
 ref (`useWarmPoolStore.getWebviewRef`) rather than round-tripping through main.
+
+**Reading the count.** `readUnreadCount` (`src/shared/badge-parser.ts`) looks for a leading "(3)" in the
+title. Gmail is special: only the inbox list shows the inbox count, and other titles can hold unrelated
+numbers, so its title is trusted only when the address says the inbox is open. Otherwise the last count
+stands, which also avoids a false notification when returning to the inbox. The title and address are
+read together 300 ms after either changes, because they don't change at the same moment.
 
 ## Tiling layout
 

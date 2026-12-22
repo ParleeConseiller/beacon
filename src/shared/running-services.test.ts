@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getRunningServices } from './running-services';
+import { getRunningServices, getStartedKeys, type RunningService } from './running-services';
 import type { LayoutNode, LayoutTreeState, ServiceConfig, TabState } from './types';
 
 const service = (id: string, patch: Partial<ServiceConfig> = {}): ServiceConfig => ({
@@ -71,5 +71,40 @@ describe('getRunningServices', () => {
     const tabs = [tab('t1', live), tab('t2', tree('a', null))];
     expect(run([service('a')], live, { tabs })).toEqual(['t1:a*']);
     expect(run([service('a')], live, { tabs, tabWarmth: 'all-warm' })).toEqual(['t1:a*', 't2:a']);
+  });
+});
+
+describe('getStartedKeys', () => {
+  const entry = (id: string, order: number, visible = false): RunningService => ({
+    tabId: 't',
+    service: service(id, { order }),
+    visible,
+  });
+  const start = (running: RunningService[], started: string[], settled: string[]): string[] =>
+    [...getStartedKeys(running, new Set(started), new Set(settled))].sort();
+  const all = [entry('a', 3), entry('b', 2), entry('c', 1), entry('d', 9, true), entry('e', 8, true)];
+
+  it('starts everything on screen at once and holds the rest', () => {
+    expect(start(all, [], [])).toEqual(['t:d', 't:e']);
+    expect(start(all, ['t:d', 't:e'], ['t:d'])).toEqual(['t:d', 't:e']);
+  });
+
+  it('then starts one background page at a time, in dock order', () => {
+    expect(start(all, ['t:d', 't:e'], ['t:d', 't:e'])).toEqual(['t:c', 't:d', 't:e']);
+    expect(start(all, ['t:c', 't:d', 't:e'], ['t:d', 't:e'])).toEqual(['t:c', 't:d', 't:e']);
+    expect(start(all, ['t:c', 't:d', 't:e'], ['t:c', 't:d', 't:e'])).toEqual(['t:b', 't:c', 't:d', 't:e']);
+  });
+
+  it('starts at once when nothing is on screen', () => {
+    expect(start([entry('a', 1), entry('b', 2)], [], [])).toEqual(['t:a']);
+  });
+
+  it('starts a waiting page immediately when it gets a tile, and keeps it after losing it', () => {
+    expect(start([entry('a', 1, true), entry('b', 2)], ['t:b'], [])).toEqual(['t:a', 't:b']);
+    expect(start([entry('a', 1), entry('b', 2)], ['t:a', 't:b'], [])).toEqual(['t:a', 't:b']);
+  });
+
+  it('forgets services that stopped', () => {
+    expect(start([entry('a', 1, true)], ['t:a', 't:gone'], [])).toEqual(['t:a']);
   });
 });
