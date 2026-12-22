@@ -141,14 +141,14 @@ already-pinned `vite`/`react` majors before installing.
 npm run dev          # electron-vite dev, hot reload
 npm run typecheck     # renderer and main/preload checked independently (separate tsconfig.json / tsconfig.node.json)
 npm run lint          # eslint over the whole project
+npm test              # vitest, pure logic in src/shared (no Electron needed)
 npm run build         # production build into out/
 npm run package:win   # build + electron-builder installer for the current OS (also :linux, :mac)
 ```
 
-`npm install` runs `electron-builder install-app-deps` via `postinstall`, which rebuilds
-`better-sqlite3`'s native binding against Electron's Node ABI automatically. If that native binary
-ever mismatches (e.g. after manually bumping the Electron version), re-run that command directly
-or `npx electron-rebuild -f -w better-sqlite3`.
+`better-sqlite3` 13+ ships prebuilt N-API binaries, so an Electron bump no longer needs a native
+rebuild. Electron 45 has no install script: its binary downloads on first run, or explicitly with
+`npx install-electron`.
 
 ## Verification expectations
 
@@ -194,7 +194,7 @@ should be reached for again before claiming something visual/gestural is fixed:
   *immediately before* the comparison (e.g. sample a pixel inside it) — don't assume it's still
   there or unobscured.
 
-Baseline verification is still `typecheck`/`lint`/`build` clean, launching the built app and
+Baseline verification is still `test`/`typecheck`/`lint`/`build` clean, launching the built app and
 checking main-process console output for errors, direct SQLite/filesystem inspection for
 persistence correctness, and temporary `console.log` instrumentation for *positioning*/*timing*/
 *identity* bugs (does this guest process survive a portal move? does this protocol handler
@@ -212,10 +212,9 @@ confirm correctness, not taste.
 (or note plainly that you can't) before reporting back — it's easy to silently clobber the user's
 actual settings and then mistake your own test artifact for a still-broken feature.
 
-## Comment style
+## Global rules that do not apply here
 
-Default to no comments. Only comment to explain *why* something non-obvious was done a certain
-way (a constraint, a workaround, a bug that was fixed) — never to restate what the code already
-says. Several comments in this codebase exist specifically because the "obvious" approach was
-tried first and was wrong (see the warm-pool, tab-warmth, and wallpaper-protocol notes above) —
-that's the bar for when a comment earns its place here.
+Owner decision, 2026-12-21: Beacon does not use a changelog, a roadmap file, a technical memory
+notebook, an `.assetignore` or branding headers. Don't create them or offer to. The two hooks that
+enforce the notebook and the headers (`check-technical-memory.ps1`, `check-branding-header.ps1`)
+exempt this repo by path, so moving the repo means updating that path.

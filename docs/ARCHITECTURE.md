@@ -540,7 +540,7 @@ for the wallpaper feature (see above), defaulting to `1` (no change) otherwise.
   than silently accepted.
 - **Dragging a magnified tile** still works as a tree operation even though the rest of the grid
   is hidden — unchanged minor rough edge, see `NOT_FOR_V1.md`.
-- **No automated tests.** Verification continues to mean `typecheck`/`lint`/`build`, scratch
+- **Automated tests cover only `src/shared/`** (`npm test`). Everything else means `typecheck`/`lint`/`build`, scratch
   scripts for pure logic, direct SQLite/filesystem inspection, and main-process console
   instrumentation for anything timing/identity-sensitive — not an automated suite, and not actual
   visual/gesture confirmation (does the title bar look native, does the wallpaper look good

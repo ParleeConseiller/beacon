@@ -38,13 +38,13 @@ all. No accounts, no cloud backend, no telemetry: everything lives locally on yo
 
 ## Requirements
 
-- Node.js 20+ (developed against Node 24 / Electron 42's bundled Node ABI)
+- Node.js 22.12+ (developed against Node 24 / Electron 45)
 - Windows, macOS, or Linux
 
 ## Getting started
 
 ```sh
-npm install     # also rebuilds better-sqlite3's native binding for Electron's Node ABI
+npm install     # better-sqlite3 ships prebuilt binaries; Electron itself downloads on first run
 npm run dev     # launches the app with hot reload
 ```
 
@@ -54,6 +54,7 @@ npm run dev     # launches the app with hot reload
 | --- | --- |
 | `npm run build` | Production build of main, preload, and renderer into `out/` |
 | `npm run typecheck` | Type-checks renderer and main/preload independently (they use separate `tsconfig`s) |
+| `npm test` | Runs the vitest suite for the pure logic in `src/shared/` |
 | `npm run lint` | ESLint over the whole project |
 | `npm run package` | Builds, then packages an installer for the current OS into `release/` |
 | `npm run package:win` / `:linux` / `:mac` | Same, targeting a specific OS |

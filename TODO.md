@@ -43,10 +43,15 @@ that list here — check there first before adding something).
       have been logged into and checked for working badge counts (`badgeTitleRegex` still uses the
       shared default pattern for all of them, unverified per-service) or actually-correct deep-link
       URLs for the messaging-specific views (e.g. `x.com/messages`, `linkedin.com/messaging`).
-- [ ] **No automated tests.** Everything has been verified via `typecheck`/`lint`/`build`, direct
-      SQLite inspection, scratch scripts for pure logic (tree ops), and manual main-process log
-      inspection — not an automated suite. Worth adding `vitest` coverage for `src/shared/`
-      (it's pure, framework-free logic — the highest-value/lowest-effort place to start).
+- [ ] **Automated tests only cover `src/shared/`** (`npm test`). Main-process persistence, IPC and
+      the renderer are still verified by hand.
+- [ ] **Links and popups inside services are unhandled.** No `allowpopups`, window-open handler or
+      `openExternal` exists, so "open in new tab" links and popup logins probably do nothing.
+- [ ] **Mic/camera calls should fail.** `session-manager.ts` denies every permission except
+      notifications; needs a per-service opt-in.
+- [ ] **No single-instance lock, crashed/failed-page recovery, or auto-update.**
+- [ ] **`npm audit` reports issues in electron-builder's own dependencies** (packaging tools, not
+      shipped). No fixed electron-builder 26 exists yet; don't take `--force`, it downgrades to 25.
 - [ ] **RAM/launch-speed were never measured or tuned.** The original brief listed "minimize RAM
       usage" and "launch quickly" as goals. Tabs can now multiply the always-warm service count
       (under "all tabs warm"); no profiling or optimization work has happened.

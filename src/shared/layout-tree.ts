@@ -398,6 +398,19 @@ export function moveNode(state: LayoutTreeState, operation: MoveOperation): void
 
   if (oldParent) {
     removeChild(oldParent, node, startingIndex);
+    pruneEmptyGroup(rootNode, oldParent);
+  }
+}
+
+/** Dragging the last tile out of a group would otherwise leave an invisible empty group that still
+ *  takes up space in the grid. Removing it can empty its own parent in turn, hence the loop. */
+function pruneEmptyGroup(rootNode: LayoutNode, group: LayoutNode): void {
+  let current: LayoutNode | undefined = group;
+  while (current && current.children?.length === 0) {
+    const parent = findParent(rootNode, current.id);
+    if (!parent) return;
+    removeChild(parent, current);
+    current = parent;
   }
 }
 
@@ -456,7 +469,14 @@ export function deleteNode(state: LayoutTreeState, nodeId: string): void {
   const node = parent.children!.find((child) => child.id === nodeId);
   if (!node) return;
   removeChild(parent, node);
-  balanceNode(state.rootNode);
+  pruneEmptyGroup(state.rootNode, parent);
+  // Layouts saved before pruning existed can still hold empty groups, so "no tiles left" has to be
+  // checked explicitly rather than inferred from the deleted node being the root.
+  if (countLeaves(state.rootNode) === 0) {
+    state.rootNode = null;
+  } else {
+    balanceNode(state.rootNode);
+  }
   if (state.focusedNodeId === nodeId) {
     state.focusedNodeId = undefined;
   }
