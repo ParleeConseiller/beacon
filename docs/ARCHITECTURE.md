@@ -42,9 +42,16 @@ and same-service links open as a Beacon window sharing the service's session; an
 http(s)/mailto/tel is blocked. Popups lead their title with the real host because they have no
 address bar, and are destroyed with the main window so quitting still works.
 
-**One copy at a time.** `src/main/single-instance.ts` must stay the first local import in `index.ts`,
+**One copy at a time.** In `index.ts`, `portable-swap.ts`, `portable.ts` (picks the profile folder),
+`single-instance.ts` and `portable-update.ts` must stay the first local imports, in that order,
 ahead of anything that opens `beacon.db`. The lock is per `userData`, so `npm run dev` exits
 immediately while an installed Beacon is running.
+
+**Portable updates.** `scripts/update-portable.ps1` replaces `app` directly when Beacon is closed, and
+otherwise leaves the new version in `update`. At its next start Beacon launches `update\Beacon.exe` with
+`--replace-portable-app` and exits; that run copies itself over `app` and opens it, or puts the old version
+back if it can't. Don't use a PowerShell or cmd helper for this: started from an exiting app it
+sometimes never ran.
 
 **Crashed or failed pages** set an entry in `useLoadErrorStore`, which `LoadErrorOverlay` shows over
 the tile with a Reload button.

@@ -1,5 +1,8 @@
 import { app, BrowserWindow } from 'electron';
+import './portable-swap';
+import './portable';
 import './single-instance';
+import './portable-update';
 import './user-agent';
 import { createMainWindow } from './main-window';
 import { registerIpcHandlers } from './ipc-handlers';

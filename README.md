@@ -58,6 +58,15 @@ npm run dev     # launches the app with hot reload
 | `npm run lint` | ESLint over the whole project |
 | `npm run package` | Builds, then packages an installer for the current OS into `release/` |
 | `npm run package:win` / `:linux` / `:mac` | Same, targeting a specific OS |
+| `npm run portable` | Builds and updates the portable daily-driver copy (Windows, see below) |
+
+### Portable copy
+
+`F:\Software\Beacon` is the copy for daily use: `app\` is the program, `data\` holds its logins and
+settings. `npm run portable` replaces only `app\`; if Beacon is open, the new version is swapped in at its
+next start. On its first start it copies the profile from `%APPDATA%\beacon`, which it leaves as it was.
+Treat `data\` like a password: cookies in it aren't encrypted, so whoever copies the folder may get into
+the accounts.
 
 ## Project layout
 

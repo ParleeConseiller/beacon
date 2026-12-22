@@ -144,6 +144,11 @@ npm run package:win   # build + electron-builder installer for the current OS (a
 rebuild. Electron 45 has no install script: its binary downloads on first run, or explicitly with
 `npx install-electron`.
 
+**Every change that ships ends with `npm run portable`** (owner, 2026-12-21): the owner uses the portable
+copy in `F:\Software\Beacon` every day, so it must always hold the latest version. Never touch its `data`
+folder, never stop a running copy, and test on another root (`scripts/update-portable.ps1 -Target ...
+-NoShortcut`) with `--user-data-dir` pointing at a throwaway profile, which is what gets imported.
+
 ## Verification expectations
 
 This environment cannot directly click around the UI, but it is not limited to "read the code and
